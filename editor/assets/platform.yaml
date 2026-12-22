@@ -4,11 +4,11 @@
 
 - entity: 0
   kind: rotation_matrix
-  data: { rot_degrees: 0.0, pivot: { x: 0.0, y: 0.0 } }
+  data: { rot_degrees: 10.0, pivot: { x: 0.0, y: 0.0 } }
 
 - entity: 0
   kind: surface
-  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 0
   kind: body

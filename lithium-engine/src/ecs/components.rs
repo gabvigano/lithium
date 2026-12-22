@@ -389,11 +389,35 @@ impl TryFrom<RotationSpec> for Rotation {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[cfg_attr(feature = "network", derive(Encode, Decode))]
+pub enum DestructionMode {
+    Indestructible,
+    Crack,
+    Shatter { min_fragment_area: f32 },
+    Explode { min_fragment_area: f32, force: f32 },
+}
+
+impl fmt::Display for DestructionMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("DestructionMode: ")?;
+
+        match self {
+            Self::Indestructible => f.write_str("Indestructible"),
+            Self::Crack => f.write_str("Crack"),
+            Self::Shatter { min_fragment_area } => write!(f, "Shatter (min_fragment_area: {min_fragment_area}"),
+            Self::Explode { min_fragment_area, force } => write!(f, "Explode (min_fragment_area: {min_fragment_area}, force: {force})"),
+        }
+    }
+}
+
 #[derive(Deserialize)]
 pub struct SurfaceSpec {
     pub elast: f32,
     pub static_friction: f32,
     pub kinetic_friction: f32,
+    pub destruction_threshold: f32,
+    pub destruction_mode: DestructionMode,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -402,15 +426,25 @@ pub struct Surface {
     pub(crate) elast: f32,
     pub(crate) static_friction: f32,
     pub(crate) kinetic_friction: f32,
+    pub(crate) destruction_threshold: f32,
+    pub(crate) destruction_mode: DestructionMode,
 }
 
 impl Surface {
     #[inline]
-    pub const fn new(elast: f32, static_friction: f32, kinetic_friction: f32) -> Self {
+    pub const fn new(
+        elast: f32,
+        static_friction: f32,
+        kinetic_friction: f32,
+        destruction_threshold: f32,
+        destruction_mode: DestructionMode,
+    ) -> Self {
         Self {
             elast,
             static_friction,
             kinetic_friction,
+            destruction_threshold,
+            destruction_mode,
         }
     }
 
@@ -457,7 +491,13 @@ impl fmt::Display for Surface {
 
 impl From<SurfaceSpec> for Surface {
     fn from(spec: SurfaceSpec) -> Self {
-        Self::new(spec.elast, spec.static_friction, spec.kinetic_friction)
+        Self::new(
+            spec.elast,
+            spec.static_friction,
+            spec.kinetic_friction,
+            spec.destruction_threshold,
+            spec.destruction_mode,
+        )
     }
 }
 

@@ -173,6 +173,8 @@ pub trait ErasedStorage: 'static {
 
     fn get_any(&self, entity: ecs::Entity) -> Option<&dyn Any>;
     fn get_any_mut(&mut self, entity: ecs::Entity) -> Option<&mut dyn Any>;
+
+    fn remove_entity(&mut self, entity: ecs::Entity);
 }
 
 impl<T: ecs::UserComponent> ErasedStorage for SparseSet<T> {
@@ -194,5 +196,10 @@ impl<T: ecs::UserComponent> ErasedStorage for SparseSet<T> {
     #[inline]
     fn get_any_mut(&mut self, entity: ecs::Entity) -> Option<&mut dyn Any> {
         self.get_mut(entity).map(|c| c as &mut dyn Any)
+    }
+
+    #[inline]
+    fn remove_entity(&mut self, entity: ecs::Entity) {
+        self.remove(entity);
     }
 }

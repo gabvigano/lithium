@@ -43,6 +43,15 @@ impl<const N: usize> World<N> {
     pub fn user_mut(&mut self) -> &mut UserComponents<N> {
         &mut self.user
     }
+
+    #[inline]
+    pub fn remove_entity(&mut self, entity: ecs::Entity) {
+        self.engine.remove_entity(entity);
+
+        for storage in &mut self.user.items {
+            storage.remove_entity(entity);
+        }
+    }
 }
 
 #[derive(Debug, Clone)] // todo: maybe derive for World and UserComponents too?
@@ -68,6 +77,17 @@ impl EngineComponents {
             body: ecs::SparseSet::new(),
             material: ecs::SparseSet::new(),
         }
+    }
+
+    #[inline]
+    pub fn remove_entity(&mut self, entity: ecs::Entity) {
+        self.transform.remove(entity);
+        self.rotation_matrix.remove(entity);
+        self.translation.remove(entity);
+        self.rotation.remove(entity);
+        self.surface.remove(entity);
+        self.body.remove(entity);
+        self.material.remove(entity);
     }
 }
 

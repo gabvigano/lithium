@@ -129,6 +129,11 @@ pub trait Centroid {
     fn centroid(&self) -> math::Vec2;
 }
 
+pub trait ShapeProperties {
+    fn area(&self) -> f32;
+    fn inertia(&self, mass: f32) -> f32;
+}
+
 pub trait ToHitBox {
     fn to_hitbox(&self) -> HitBox;
 }
@@ -170,6 +175,10 @@ pub trait ApplyTransformationShape {
     where
         Self: Sized;
     fn apply_mat2x3_then_vec2_unchecked(&self, vec: math::Vec2, mat: &math::Mat2x3) -> Self;
+}
+
+pub trait Fragments {
+    fn fragments(&self, min_fragment_area: f32, max_fragments: Option<usize>) -> Result<Vec<Shape>, base::GeometryError>;
 }
 
 /// generates a convex hull from a vector of points using monotone chain algorithm
@@ -229,6 +238,30 @@ pub fn convex_hull(mut verts: &mut [math::Vec2]) -> Result<CvxPoly, base::Geomet
     Ok(CvxPoly::new_unchecked(hull))
 }
 
+fn polygon_inertia(verts: &[math::Vec2], mass: f32) -> f32 {
+    let len = verts.len();
+    let mut cross_sum = 0.0;
+    let mut center_sum = math::Vec2::ZERO;
+
+    for i in 0..len {
+        let (a, b) = (verts[i], verts[(i + 1) % len]);
+        let cross = a.cross(b);
+        cross_sum += cross;
+        center_sum.add_mut(a.add(b).scale(cross));
+    }
+
+    let center = center_sum.scale(1.0 / (3.0 * cross_sum));
+    let mut moment_sum = 0.0;
+
+    for i in 0..len {
+        let p = verts[i].sub(center);
+        let q = verts[(i + 1) % len].sub(center);
+        moment_sum += p.cross(q) * (p.dot(p) + p.dot(q) + q.dot(q));
+    }
+
+    mass * moment_sum / (6.0 * cross_sum)
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[cfg_attr(feature = "network", derive(Encode, Decode))]
 pub enum Shape {
@@ -279,6 +312,32 @@ impl Centroid for Shape {
             Shape::Quad(quad) => quad.centroid(),
             Shape::CvxPoly(cvx_poly) => cvx_poly.centroid(),
             Shape::CavePoly(cave_poly) => cave_poly.centroid(),
+            Shape::Circle(_) => unimplemented!(),
+        }
+    }
+}
+
+impl ShapeProperties for Shape {
+    #[inline]
+    fn area(&self) -> f32 {
+        match self {
+            Shape::Segment(segment) => segment.area(),
+            Shape::Triangle(triangle) => triangle.area(),
+            Shape::Quad(quad) => quad.area(),
+            Shape::CvxPoly(cvx_poly) => cvx_poly.area(),
+            Shape::CavePoly(cave_poly) => cave_poly.area(),
+            Shape::Circle(_) => unimplemented!(),
+        }
+    }
+
+    #[inline]
+    fn inertia(&self, mass: f32) -> f32 {
+        match self {
+            Shape::Segment(_) => unimplemented!(),
+            Shape::Triangle(triangle) => triangle.inertia(mass),
+            Shape::Quad(quad) => quad.inertia(mass),
+            Shape::CvxPoly(cvx_poly) => cvx_poly.inertia(mass),
+            Shape::CavePoly(cave_poly) => cave_poly.inertia(mass),
             Shape::Circle(_) => unimplemented!(),
         }
     }
@@ -422,6 +481,20 @@ impl ApplyTransformationShape for Shape {
     }
 }
 
+impl Fragments for Shape {
+    #[inline]
+    fn fragments(&self, min_fragment_area: f32, max_fragments: Option<usize>) -> Result<Vec<Shape>, base::GeometryError> {
+        match self {
+            Shape::Segment(_) => unimplemented!(),
+            Shape::Triangle(triangle) => triangle.fragments(min_fragment_area, max_fragments),
+            Shape::Quad(quad) => quad.fragments(min_fragment_area, max_fragments),
+            Shape::CvxPoly(cvx_poly) => cvx_poly.fragments(min_fragment_area, max_fragments),
+            Shape::CavePoly(cave_poly) => cave_poly.fragments(min_fragment_area, max_fragments),
+            Shape::Circle(_) => unimplemented!(),
+        }
+    }
+}
+
 impl fmt::Display for Shape {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -552,6 +625,18 @@ impl Centroid for Segment {
     #[inline]
     fn centroid(&self) -> math::Vec2 {
         self.a.add(self.b).scale(0.5)
+    }
+}
+
+impl ShapeProperties for Segment {
+    #[inline]
+    fn area(&self) -> f32 {
+        0.0
+    }
+
+    #[inline]
+    fn inertia(&self, _mass: f32) -> f32 {
+        unimplemented!()
     }
 }
 
@@ -750,6 +835,53 @@ impl Triangle {
     pub fn contains_vec2(&self, vec: math::Vec2) -> bool {
         vec.is_inside_3_vec2(self.a, self.b, self.c)
     }
+
+    #[inline]
+    pub fn split_in_two(&self) -> [Triangle; 2] {
+        let ab = self.a.square_dist(self.b);
+        let bc = self.b.square_dist(self.c);
+        let ca = self.c.square_dist(self.a);
+
+        let (start, end, opposite) = if ab >= bc && ab >= ca {
+            (self.a, self.b, self.c)
+        } else if bc >= ca {
+            (self.b, self.c, self.a)
+        } else {
+            (self.c, self.a, self.b)
+        };
+
+        let midpoint = start.midpoint(end);
+
+        [
+            Triangle::new_unchecked(start, midpoint, opposite),
+            Triangle::new_unchecked(midpoint, end, opposite),
+        ]
+    }
+
+    #[inline]
+    fn subdivide_triangles(mut pending: Vec<Triangle>, min_fragment_area: f32, max_fragments: Option<usize>) -> Vec<Shape> {
+        if max_fragments.is_some_and(|max| pending.len() >= max) {
+            return Vec::new();
+        };
+
+        let mut fragments = Vec::new();
+
+        while let Some(triangle) = pending.pop() {
+            let piece_count = fragments.len() + pending.len() + 1;
+            if triangle.area() <= min_fragment_area || max_fragments.is_some_and(|max| piece_count >= max) {
+                fragments.push(Shape::Triangle(triangle));
+                continue;
+            }
+
+            pending.extend(triangle.split_in_two());
+        }
+
+        if fragments.len() < 2 {
+            fragments.clear(); // empty vector, same as when the area is too small
+        }
+
+        fragments
+    }
 }
 
 impl Validate for Triangle {
@@ -785,6 +917,22 @@ impl Centroid for Triangle {
     #[inline]
     fn centroid(&self) -> math::Vec2 {
         self.a.add(self.b.add(self.c)).scale(1.0 / 3.0)
+    }
+}
+
+impl ShapeProperties for Triangle {
+    #[inline]
+    fn area(&self) -> f32 {
+        self.a.signed_area(self.b, self.c).abs() * 0.5
+    }
+
+    #[inline]
+    fn inertia(&self, mass: f32) -> f32 {
+        let ab = self.a.square_dist(self.b);
+        let bc = self.b.square_dist(self.c);
+        let ca = self.c.square_dist(self.a);
+
+        mass * (ab + bc + ca) / 36.0
     }
 }
 
@@ -926,6 +1074,19 @@ impl ApplyTransformationShape for Triangle {
             mat.pre_mul_vec2(self.b).add(vec),
             mat.pre_mul_vec2(self.c).add(vec),
         )
+    }
+}
+
+impl Fragments for Triangle {
+    #[inline]
+    fn fragments(&self, min_fragment_area: f32, max_fragments: Option<usize>) -> Result<Vec<Shape>, base::GeometryError> {
+        if self.area() <= min_fragment_area {
+            return Ok(vec![]);
+        }
+
+        let pending = vec![self.clone()];
+
+        Ok(Triangle::subdivide_triangles(pending, min_fragment_area, max_fragments))
     }
 }
 
@@ -1120,6 +1281,19 @@ impl Centroid for Quad {
     }
 }
 
+impl ShapeProperties for Quad {
+    #[inline]
+    fn area(&self) -> f32 {
+        self.c.sub(self.a).cross(self.d.sub(self.b)).abs() * 0.5
+    }
+
+    #[inline]
+    fn inertia(&self, mass: f32) -> f32 {
+        let verts = &[self.a, self.b, self.c, self.d];
+        polygon_inertia(verts, mass)
+    }
+}
+
 impl ToHitBox for Quad {
     #[inline]
     fn to_hitbox(&self) -> HitBox {
@@ -1234,6 +1408,30 @@ impl ApplyTransformationVerts for Quad {
             mat_2.pre_mul_vec2(self.c).add(vec_2),
             mat_2.pre_mul_vec2(self.d).add(vec_2),
         ]
+    }
+}
+
+impl Fragments for Quad {
+    #[inline]
+    fn fragments(&self, min_fragment_area: f32, max_fragments: Option<usize>) -> Result<Vec<Shape>, base::GeometryError> {
+        if self.area() <= min_fragment_area {
+            return Ok(vec![]);
+        }
+
+        // split across the shorter diagonal
+        let pending = if self.a.square_dist(self.c) >= self.b.square_dist(self.d) {
+            vec![
+                math::Triangle::new_unchecked(self.a, self.b, self.d),
+                math::Triangle::new_unchecked(self.b, self.c, self.d),
+            ]
+        } else {
+            vec![
+                math::Triangle::new_unchecked(self.a, self.b, self.c),
+                math::Triangle::new_unchecked(self.c, self.d, self.a),
+            ]
+        };
+
+        Ok(Triangle::subdivide_triangles(pending, min_fragment_area, max_fragments))
     }
 }
 
@@ -1400,6 +1598,23 @@ impl Centroid for CvxPoly {
     }
 }
 
+impl ShapeProperties for CvxPoly {
+    #[inline]
+    fn area(&self) -> f32 {
+        let mut sum = 0.0;
+        for i in 0..self.verts.len() {
+            let next = (i + 1) % self.verts.len();
+            sum += self.verts[i].cross(self.verts[next]);
+        }
+        sum.abs() * 0.5
+    }
+
+    #[inline]
+    fn inertia(&self, mass: f32) -> f32 {
+        polygon_inertia(&self.verts, mass)
+    }
+}
+
 impl ToHitBox for CvxPoly {
     #[inline]
     fn to_hitbox(&self) -> HitBox {
@@ -1550,6 +1765,24 @@ impl ApplyTransformationShape for CvxPoly {
     #[inline]
     fn apply_mat2x3_then_vec2_unchecked(&self, vec: math::Vec2, mat: &math::Mat2x3) -> Self {
         Self::new_unchecked(self.verts.iter().map(|v| mat.pre_mul_vec2(*v).add(vec)).collect())
+    }
+}
+
+impl Fragments for CvxPoly {
+    #[inline]
+    fn fragments(&self, min_fragment_area: f32, max_fragments: Option<usize>) -> Result<Vec<Shape>, base::GeometryError> {
+        if self.area() <= min_fragment_area {
+            return Ok(vec![]);
+        }
+
+        let first = self.verts()[0];
+
+        let pending = self.verts()[1..]
+            .windows(2)
+            .map(|pair| Triangle::new_unchecked(first, pair[0], pair[1]))
+            .collect();
+
+        Ok(Triangle::subdivide_triangles(pending, min_fragment_area, max_fragments))
     }
 }
 
@@ -2061,6 +2294,23 @@ impl Centroid for CavePoly {
     }
 }
 
+impl ShapeProperties for CavePoly {
+    #[inline]
+    fn area(&self) -> f32 {
+        let mut sum = 0.0;
+        for i in 0..self.verts.len() {
+            let next = (i + 1) % self.verts.len();
+            sum += self.verts[i].cross(self.verts[next]);
+        }
+        sum.abs() * 0.5
+    }
+
+    #[inline]
+    fn inertia(&self, mass: f32) -> f32 {
+        polygon_inertia(&self.verts, mass)
+    }
+}
+
 impl ToHitBox for CavePoly {
     #[inline]
     fn to_hitbox(&self) -> HitBox {
@@ -2267,6 +2517,19 @@ impl ApplyTransformationShape for CavePoly {
             verts: new_verts,
             cache: new_cache,
         }
+    }
+}
+
+impl Fragments for CavePoly {
+    #[inline]
+    fn fragments(&self, min_fragment_area: f32, max_fragments: Option<usize>) -> Result<Vec<Shape>, base::GeometryError> {
+        if self.area() <= min_fragment_area {
+            return Ok(vec![]);
+        }
+
+        let pending = self.triangles()?.to_vec();
+
+        Ok(Triangle::subdivide_triangles(pending, min_fragment_area, max_fragments))
     }
 }
 

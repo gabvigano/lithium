@@ -25,7 +25,7 @@
 
 - entity: 0
   kind: surface
-  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible }
 
 - entity: 0
   kind: body
@@ -50,7 +50,7 @@
 
 - entity: 1
   kind: surface
-  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 1
   kind: body
@@ -75,7 +75,7 @@
 
 - entity: 2
   kind: surface
-  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 2
   kind: body
@@ -100,7 +100,7 @@
 
 - entity: 3
   kind: surface
-  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 3
   kind: body
@@ -125,7 +125,7 @@
 
 - entity: 4
   kind: surface
-  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 4
   kind: body
@@ -150,7 +150,7 @@
 
 - entity: 5
   kind: surface
-  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 5
   kind: body
@@ -175,7 +175,7 @@
 
 - entity: 6
   kind: surface
-  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 1.0, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 6
   kind: body
@@ -208,7 +208,7 @@
 
 - entity: 7
   kind: surface
-  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 7
   kind: body
@@ -241,7 +241,7 @@
 
 - entity: 8
   kind: surface
-  data: { elast: 0.6, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.6, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 8
   kind: body
@@ -274,7 +274,7 @@
 
 - entity: 9
   kind: surface
-  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 9
   kind: body
@@ -307,7 +307,7 @@
 
 - entity: 10
   kind: surface
-  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.5, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 10
   kind: body
@@ -340,7 +340,7 @@
 
 - entity: 11
   kind: surface
-  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 11
   kind: body
@@ -373,7 +373,7 @@
 
 - entity: 12
   kind: surface
-  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 12
   kind: body
@@ -405,7 +405,7 @@
 
 - entity: 13
   kind: surface
-  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 13
   kind: body
@@ -437,7 +437,7 @@
 
 - entity: 14
   kind: surface
-  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15 }
+  data: { elast: 0.65, static_friction: 0.2, kinetic_friction: 0.15, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 14
   kind: body
@@ -472,7 +472,7 @@
 
 - entity: 15
   kind: surface
-  data: { elast: 0.9, static_friction: 0.15, kinetic_friction: 0.1 }
+  data: { elast: 0.9, static_friction: 0.15, kinetic_friction: 0.1, destruction_threshold: 0.0, destruction_mode: !Indestructible  }
 
 - entity: 15
   kind: body

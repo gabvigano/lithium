@@ -99,14 +99,16 @@ const GRAVITY: prelude::Vec2 = prelude::Vec2 { x: 0.0, y: 0.3 };
 // }
 //
 // fn match_user_remove<const N: usize>(world: &mut World<N>, entity: prelude::Entity, kind: &str) {
-// match kind {
-//     "example_component" => {
-//         world
-//              .user_mut()
-//              .get_mut::<ExampleComponent>(EXAMPLECOMPONENT)
-//              .unwrap()
-//              .remove(entity);
+//     match kind {
+//         "example_component" => {
+//             world
+//                 .user_mut()
+//                 .get_mut::<ExampleComponent>(EXAMPLECOMPONENT)
+//                 .unwrap()
+//                 .remove(entity);
+//         }
 //     }
+// }
 //
 // 6.3) pass the match functions to the loader by changing this line
 // - let mut map_cache = prelude::load(map_path, &mut world, &mut entity_manager, None).unwrap();
